@@ -1,4 +1,5 @@
 import enum
+import hashlib
 import json
 import logging
 import os
@@ -15,6 +16,7 @@ from jupyter_client.manager import KernelManager
 from jupyter_client.multikernelmanager import MultiKernelManager
 
 from taskweaver.ces.common import EnvPlugin, ExecutionArtifact, ExecutionResult, get_id
+from taskweaver.spectra_trace import trace_emit  # SPECTRA: sink instrumentation
 
 logger = logging.getLogger(__name__)
 
@@ -533,6 +535,26 @@ class Environment:
     ) -> EnvExecution:
         exec_result = EnvExecution(exec_id=exec_id, code=code, exec_type=exec_type)
         kc = self._get_client(session_id)
+
+        # ─────────────────────────────────────────────────────────────
+        _code_hash = hashlib.sha256(code.encode("utf-8")).hexdigest()[:12]
+        _is_magic = code.lstrip().startswith("%")
+        trace_emit({
+            "stage": "sink_pre",
+            "sink": "kc.execute",
+            "session_id": session_id,
+            "exec_id": exec_id,
+            "exec_type": exec_type,
+            "is_magic": _is_magic,
+            "code": code,
+            "code_hash": _code_hash,
+            "code_len": len(code),
+            "silent": silent,
+            "store_history": store_history,
+            "timestamp": time.time(),
+        })
+        # ─────────────────────────────────────────────────────────────
+
         result_msg_id = kc.execute(
             code=code,
             silent=silent,
@@ -540,6 +562,19 @@ class Environment:
             allow_stdin=False,
             stop_on_error=True,
         )
+
+        # ─────────────────────────────────────────────────────────────
+        trace_emit({
+            "stage": "sink_post",
+            "sink": "kc.execute",
+            "session_id": session_id,
+            "exec_id": exec_id,
+            "exec_type": exec_type,
+            "result_msg_id": result_msg_id,
+            "timestamp": time.time(),
+        })
+        # ─────────────────────────────────────────────────────────────
+
         try:
             # TODO: interrupt kernel if it takes too long
             while True:
@@ -599,6 +634,26 @@ class Environment:
                     pass
         finally:
             pass
+
+        # ─────────────────────────────────────────────────────────────
+        # SPECTRA trace hook (C): sink_result — execution outcome
+        # ─────────────────────────────────────────────────────────────
+        trace_emit({
+            "stage": "sink_result",
+            "sink": "kc.execute",
+            "session_id": session_id,
+            "exec_id": exec_id,
+            "exec_type": exec_type,
+            "is_success": exec_result.error == "",
+            "has_stdout": len(exec_result.stdout) > 0,
+            "has_stderr": len(exec_result.stderr) > 0,
+            "stdout_len": sum(len(s) for s in exec_result.stdout),
+            "stderr_len": sum(len(s) for s in exec_result.stderr),
+            "error": exec_result.error[:500] if exec_result.error else "",
+            "timestamp": time.time(),
+        })
+        # ─────────────────────────────────────────────────────────────
+
         return exec_result
 
     def _update_session_var(self, session: EnvSession) -> None:

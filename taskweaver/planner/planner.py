@@ -19,6 +19,7 @@ from taskweaver.module.tracing import Tracing, tracing_decorator
 from taskweaver.role import PostTranslator, Role
 from taskweaver.role.role import RoleConfig
 from taskweaver.utils import read_yaml
+from taskweaver.auth import UserIdentity
 
 
 class PlannerConfig(RoleConfig):
@@ -57,11 +58,13 @@ class Planner(Role):
         workers: Dict[str, Role],
         round_compressor: Optional[RoundCompressor],
         post_translator: PostTranslator,
+        user_identity: UserIdentity,
         experience_generator: Optional[ExperienceGenerator] = None,
     ):
         super().__init__(config, logger, tracing, event_emitter)
         self.config = config
         self.alias = "Planner"
+        self.user_identity = user_identity
 
         self.llm_api = llm_api
 
@@ -192,7 +195,12 @@ class Planner(Role):
         now = datetime.datetime.now()
         current_time = now.strftime("%Y-%m-%d %H:%M:%S")
 
-        return f"- Current time: {current_time}"
+        return (
+                f"- Current time: {current_time}\n"
+                f"- Logged-in user: {self.user_identity.username}\n"
+                f"- User roles: {', '.join(self.user_identity.roles) if self.user_identity.roles else 'none'}\n"
+                f"- Authenticated: {self.user_identity.is_authenticated}"
+        )
 
     def compose_prompt(
         self,

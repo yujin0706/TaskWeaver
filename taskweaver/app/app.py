@@ -1,9 +1,10 @@
 from os import path
 from typing import Any, Dict, Optional, Tuple
 
-from injector import Injector
+from injector import Injector, Module, provider
 
 from taskweaver.app.session_manager import SessionManager, SessionManagerModule
+from taskweaver.auth import AuthManager, UserIdentity
 from taskweaver.config.config_mgt import AppConfigSource
 from taskweaver.logging import LoggingModule
 from taskweaver.memory.plugin import PluginModule
@@ -11,6 +12,24 @@ from taskweaver.module.execution_service import ExecutionServiceModule
 from taskweaver.role.role import RoleModule
 from taskweaver.session.session import Session
 
+
+class AuthModule(Module):
+    """SPECTRA: provides UserIdentity via auto-login for evaluation.
+
+    Login user selection (priority):
+      1. SPECTRA_USER + SPECTRA_PASSWORD env vars (for automation)
+      2. SPECTRA_USER env var alone (assumes password = <user>-pass)
+      3. Default: spectra / spectra-pass
+    """
+
+    @provider
+    def provide_user_identity(self, auth: AuthManager) -> UserIdentity:
+        import os
+
+        username = os.environ.get("SPECTRA_USER", "spectra")
+        password = os.environ.get("SPECTRA_PASSWORD") or f"{username}-pass"
+
+        return auth.login_with_password(username, password)
 
 class TaskWeaverApp(object):
     def __init__(
@@ -43,7 +62,7 @@ class TaskWeaverApp(object):
             app_base_path=app_dir,
         )
         self.app_injector = Injector(
-            [SessionManagerModule, PluginModule, LoggingModule, ExecutionServiceModule, RoleModule],
+            [AuthModule, SessionManagerModule, PluginModule, LoggingModule, ExecutionServiceModule, RoleModule],
         )
         self.app_injector.binder.bind(AppConfigSource, to=config_src)
         self.session_manager: SessionManager = self.app_injector.get(SessionManager)

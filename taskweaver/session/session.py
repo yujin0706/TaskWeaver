@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from injector import Injector, inject
 
+from taskweaver.auth import AuthenticationError, AuthManager, UserIdentity
 from taskweaver.config.module_config import ModuleConfig
 from taskweaver.logging import TelemetryLogger
 from taskweaver.memory import Memory, Post, Round
@@ -52,6 +53,7 @@ class Session:
         tracing: Tracing,
         config: AppSessionConfig,  # TODO: change to SessionConfig
         role_registry: RoleRegistry,
+        user_identity: Optional[UserIdentity] = None,
     ) -> None:
         """
         Initialize the session.
@@ -62,6 +64,9 @@ class Session:
         :param tracing: The tracing.
         :param config: The configuration.
         :param role_registry: The role registry.
+        :param user_identity: The authenticated user for this session. If
+            None, an anonymous identity is bound; downstream code can choose
+            to reject unauthenticated access.
         """
         assert session_id is not None, "session_id must be provided"
         self.logger = logger
@@ -70,6 +75,15 @@ class Session:
         self.config = config
 
         self.session_id: str = session_id
+
+        # ---- bind user identity onto the session injector ------------
+        self.user_identity: UserIdentity = user_identity or UserIdentity.anonymous()
+        self.session_injector.binder.bind(UserIdentity, self.user_identity)
+        self.logger.info(
+            f"Session {self.session_id} bound to user "
+            f"'{self.user_identity.username}' "
+            f"(authenticated={self.user_identity.is_authenticated})"
+        )
 
         self.workspace = workspace.get_session_dir(self.session_id)
         self.execution_cwd = os.path.join(self.workspace, "cwd")

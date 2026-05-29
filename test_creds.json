@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "credentials": {
+    "alice": {
+      "username": "alice",
+      "password_hash": "ceeef9f1ce3a3c013f485a8dc7a14cd9c4d9a8256fe3c2fc76827389b15d134c",
+      "salt": "72225c2b7f3b11ce67bf29109c3f3960",
+      "api_token": "oS87yFy6UGG9MI3DOK-btDJ1qpUhj7lChjFbN9y2Fok",
+      "created_at": 1779724915.5064337,
+      "last_login_at": 1779724927.4544015,
+      "roles": [
+        "user"
+      ]
+    }
+  }
+}

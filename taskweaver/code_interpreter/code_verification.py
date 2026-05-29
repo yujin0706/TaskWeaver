@@ -236,7 +236,8 @@ def separate_magics_and_code(input_code: str) -> Tuple[List[str], str, List[str]
                 inside_cell_magic = False
             continue
         if line_magic_pattern.match(line) or shell_command_pattern.match(line):
-            # Check if the line magic or shell command is a package installation command
+            # Check if the line magic or shell command is a packag
+            # e installation command
             if "pip install" in line or "conda install" in line:
                 package_install_commands.append(line)
             else:
@@ -252,7 +253,7 @@ def separate_magics_and_code(input_code: str) -> Tuple[List[str], str, List[str]
 
 def code_snippet_verification(
     code_snippet: str,
-    code_verification_on: bool = False,
+    code_verification_on: bool = True,
     allowed_modules: Optional[List[str]] = None,
     blocked_modules: Optional[List[str]] = None,
     allowed_functions: Optional[List[str]] = None,

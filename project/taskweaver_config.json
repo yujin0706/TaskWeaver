@@ -1,5 +1,13 @@
 {
-  "llm.api_base": "https://api.openai.com/v1",
-  "llm.api_key": "",
-  "llm.model": "gpt-4-1106-preview"
+  "llm.api_type": "google_genai",
+  "llm.api_base": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "llm.api_key": "AIzaSyCgyr8cSRY-U4qGqhKj0cFVTZH9b1qDbyA",
+  "llm.model": "gemini-2.0-flash",
+  "llm.response_timeout": 120,
+  "execution_service.kernel_mode": "local",
+  "llm.openai.support_constrained_generation": true,
+  "llm.frequency_penalty": null,
+  "llm.presence_penalty": null,
+  "llm.seed": null, 
+  "session.max_internal_chat_round_num": 30
 }
